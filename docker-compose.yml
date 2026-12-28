@@ -1,0 +1,31 @@
+services:
+  tangji:
+    build: .
+    image: tangji:latest
+    container_name: tangji
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-8787}:8000"
+    environment:
+      TZ: Asia/Shanghai
+      DATA_DIR: /data
+      # 可选：固定访问密码。留空时，首次打开网页会让你自己设置。
+      APP_PASSWORD: "${APP_PASSWORD:-}"
+      # 部署在 HTTPS 反向代理后面时设为 1
+      COOKIE_SECURE: "${COOKIE_SECURE:-0}"
+    volumes:
+      - tangji_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  tangji_data:
